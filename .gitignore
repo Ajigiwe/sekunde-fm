@@ -3,6 +3,7 @@
 /app/config.php
 /app/config.local.php
 /app/config.staging.php
+/app/config.production.php
 /storage/staging-ftp.json
 
 # Uploaded media and backups are data, not code. They are not deployable artefacts.

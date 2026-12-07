@@ -29,6 +29,20 @@ Options -Indexes
     RewriteRule ^(app|storage|tools)/(.*)$ - [F,L]
 </IfModule>
 
+# --- the retired WordPress install ---
+# The old site's files stay on disk as a fallback, but nothing in them should be
+# reachable any more: wp-login.php, xmlrpc.php and wp-content are all public
+# attack surface we no longer maintain.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^wp-admin(/|$) - [F,L]
+    RewriteRule ^wp-includes(/|$) - [F,L]
+    RewriteRule ^wp-content(/|$) - [F,L]
+    RewriteRule ^wp-(.*)\.php$ - [F,L]
+    RewriteRule ^xmlrpc\.php$ - [F,L]
+    RewriteRule ^wp-config\.php$ - [F,L]
+</IfModule>
+
 # --- compression (LiteSpeed does this in production) ---
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json image/svg+xml

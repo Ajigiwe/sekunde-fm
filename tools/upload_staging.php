@@ -28,8 +28,17 @@ foreach ($argv as $arg) {
 }
 
 $cfgFile = SEK_ROOT . '/storage/staging-ftp.json';
+$localConfig = SEK_APP . '/config.staging.php';
+foreach ($argv as $arg) {
+    if (str_starts_with($arg, '--ftp=')) {
+        $cfgFile = SEK_ROOT . '/' . ltrim(substr($arg, 6), '/');
+    }
+    if (str_starts_with($arg, '--config=')) {
+        $localConfig = SEK_APP . '/' . ltrim(substr($arg, 9), '/');
+    }
+}
 if (!is_file($cfgFile)) {
-    fwrite(STDERR, "Missing storage/staging-ftp.json with host/port/user/pass/root.\n");
+    fwrite(STDERR, 'Missing ' . basename($cfgFile) . " with host/port/user/pass/root.\n");
     exit(1);
 }
 $cfg = json_decode((string) file_get_contents($cfgFile), true);
@@ -54,7 +63,7 @@ if ($only !== null) {
 }
 
 $skip = static function (string $rel): bool {
-    foreach (['app/config.php', 'app/config.local.php', 'app/config.staging.php'] as $protected) {
+    foreach (['app/config.php', 'app/config.local.php', 'app/config.staging.php', 'app/config.production.php'] as $protected) {
         if ($rel === $protected) {
             return true;
         }
@@ -105,8 +114,8 @@ foreach ($map as $local => $remote) {
 }
 
 /* the staging config takes the place of config.php on the host */
-if (is_file(SEK_ROOT . '/app/config.staging.php') && ($only === null || $only === 'app')) {
-    $files['app/config.staging.php'] = 'app/config.php';
+if (is_file($localConfig) && ($only === null || $only === 'app')) {
+    $files[basename($localConfig)] = 'app/config.php';
 }
 
 printf("  %d files, %.1f KB to upload to %s%s\n", count($files),
