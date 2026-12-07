@@ -69,7 +69,7 @@ function auth_attempt(string $email, string $password): ?string
     $byEmail->bindValue(':email', substr($email, 0, 190));
     $byEmail->bindValue(':w', SEK_LOGIN_WINDOW_MIN, PDO::PARAM_INT);
     $byEmail->execute();
-    if ((int) $byEmail->fetchColumn() >= SEK_LOGIN_MAX_ATTEMPTS * 2) {
+    if ((int) $byEmail->fetchColumn() >= SEK_LOGIN_MAX_ATTEMPTS) {
         return 'Too many attempts on this account. Try again in ' . SEK_LOGIN_WINDOW_MIN . ' minutes.';
     }
 
