@@ -4,7 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/models/User.php';
 require_once __DIR__ . '/models/Visit.php';
 
-const SEK_LOGIN_MAX_ATTEMPTS = 6;
+const SEK_LOGIN_MAX_ATTEMPTS = 6;    // per account, in the window below
+const SEK_LOGIN_MAX_PER_ADDRESS = 24; // per address: a desk shares one IP, so leave room
 const SEK_LOGIN_WINDOW_MIN  = 15;
 
 function auth_user(): ?array
@@ -55,8 +56,21 @@ function auth_attempt(string $email, string $password): ?string
     $stmt->bindValue(':ip', $ip);
     $stmt->bindValue(':w', SEK_LOGIN_WINDOW_MIN, PDO::PARAM_INT);
     $stmt->execute();
-    if ((int) $stmt->fetchColumn() >= SEK_LOGIN_MAX_ATTEMPTS) {
-        return 'Too many attempts. Try again in ' . SEK_LOGIN_WINDOW_MIN . ' minutes.';
+    if ((int) $stmt->fetchColumn() >= SEK_LOGIN_MAX_PER_ADDRESS) {
+        return 'Too many attempts from this network. Try again in ' . SEK_LOGIN_WINDOW_MIN . ' minutes.';
+    }
+
+    /* Also count failures against the account. An attacker with many addresses
+       can dodge the per-address limit, but not this one. */
+    $byEmail = db()->prepare(
+        'SELECT COUNT(*) FROM login_attempts
+         WHERE email = :email AND success = 0 AND attempted_at >= UTC_TIMESTAMP() - INTERVAL :w MINUTE'
+    );
+    $byEmail->bindValue(':email', substr($email, 0, 190));
+    $byEmail->bindValue(':w', SEK_LOGIN_WINDOW_MIN, PDO::PARAM_INT);
+    $byEmail->execute();
+    if ((int) $byEmail->fetchColumn() >= SEK_LOGIN_MAX_ATTEMPTS * 2) {
+        return 'Too many attempts on this account. Try again in ' . SEK_LOGIN_WINDOW_MIN . ' minutes.';
     }
 
     $user = App\Models\User::findByEmail($email);

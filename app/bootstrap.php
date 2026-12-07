@@ -69,6 +69,21 @@ require SEK_APP . '/db.php';
 require SEK_APP . '/helpers.php';
 require_once SEK_APP . '/cache.php';
 
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    /* Story bodies are sanitised, but a CSP is the belt to that braces: even an
+       unknown injection vector cannot load or run script from here. */
+    header(
+        "Content-Security-Policy: default-src 'self'; "
+        . "script-src 'self' 'nonce-" . csp_nonce() . "'; "
+        . "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+        . "font-src 'self'; connect-src 'self'; media-src 'self' https:; "
+        . "frame-src 'none'; object-src 'none'; base-uri 'self'; "
+        . "form-action 'self'; frame-ancestors 'self'"
+    );
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
+
 if (PHP_SAPI !== 'cli' && session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params([
         'httponly' => true,

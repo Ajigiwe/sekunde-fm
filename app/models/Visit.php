@@ -46,10 +46,30 @@ final class Visit
         ]);
     }
 
+    /**
+     * The address we throttle and log against.
+     *
+     * X-Forwarded-For is set by the client and can be anything, so it is only
+     * believed when the request actually arrived from a proxy we configured.
+     * Keying the login throttle on it let an attacker stay unlocked simply by
+     * sending a new header value on every attempt.
+     */
+    public static function clientIp(): string
+    {
+        $remote = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        $trusted = (array) config('site.trusted_proxies', []);
+        if ($trusted !== [] && in_array($remote, $trusted, true)) {
+            $forwarded = trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+            if (filter_var($forwarded, FILTER_VALIDATE_IP) !== false) {
+                return $forwarded;
+            }
+        }
+        return $remote;
+    }
+
     public static function ipHash(): string
     {
-        $ip = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '');
-        $ip = trim(explode(',', $ip)[0]);
+        $ip = self::clientIp();
         $salt = (string) config('site.ip_salt', 'sekunde-local');
         return substr(hash('sha256', $salt . '|' . $ip), 0, 16);
     }

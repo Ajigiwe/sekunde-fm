@@ -28,7 +28,7 @@
 <link rel="icon" href="<?= asset('img/favicon.svg') ?>" type="image/svg+xml">
 <link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
-<script>
+<script nonce="<?= csp_nonce() ?>">
   document.documentElement.className += ' js';
   /* safety net: if app.js never runs, reveal animations must not hide content */
   setTimeout(function () {
@@ -38,7 +38,7 @@
   }, 1800);
 </script>
 <?php if (!empty($seo['schema'])): ?>
-<script type="application/ld+json"><?= $seo['schema'] ?></script>
+<script type="application/ld+json" nonce="<?= csp_nonce() ?>"><?= $seo['schema'] ?></script>
 <?php endif; ?>
 </head>
 <body>

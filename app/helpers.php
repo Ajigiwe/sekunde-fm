@@ -222,3 +222,129 @@ function abort(int $code, string $message = ''): never
     render('errors/' . ($code === 404 ? '404' : 'generic'), ['message' => $message, 'code' => $code]);
     exit;
 }
+
+/**
+ * Per-request nonce for the inline <script> blocks, so a strict script-src can be
+ * used without 'unsafe-inline'. Stable for the life of the request.
+ */
+const CSP_NONCE_MARKER = '{{CSP_NONCE}}';
+
+function csp_nonce(): string
+{
+    static $nonce = null;
+    if ($nonce === null) {
+        $nonce = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
+    }
+    return $nonce;
+}
+
+/**
+ * Strip a story body down to tags a newsroom actually needs.
+ *
+ * Story bodies are echoed as HTML, so whatever an editor can type is effectively
+ * script on every reader's page — and the editor role can publish. Allowlist:
+ * text formatting, links, lists, quotes, figures and simple tables. Anything that
+ * can execute or load code (<script>, <iframe>, <object>, <style>, event
+ * handlers, javascript: URLs, CSS expressions) never survives.
+ */
+function sanitize_story_html(string $html): string
+{
+    if (trim($html) === '') {
+        return '';
+    }
+    if (!class_exists('DOMDocument')) {
+        return strip_tags($html, '<p><br><strong><b><em><i><u><a><ul><ol><li><blockquote><h2><h3><h4><figure><figcaption><img><hr><table><thead><tbody><tr><th><td><span><div>');
+    }
+
+    /* tag => attributes worth keeping */
+    static $allowed = [
+        'p' => [], 'br' => [], 'hr' => [],
+        'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 'small' => [],
+        'a' => ['href', 'title', 'rel', 'target'],
+        'ul' => [], 'ol' => [], 'li' => [],
+        'blockquote' => ['cite'],
+        'h2' => [], 'h3' => [], 'h4' => [],
+        'figure' => [], 'figcaption' => [],
+        'img' => ['src', 'alt', 'width', 'height', 'srcset', 'sizes', 'loading', 'decoding'],
+        'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'],
+        'span' => [], 'div' => [], 'sup' => [], 'sub' => [],
+    ];
+    /* removed together with everything inside them */
+    static $drop = ['script', 'style', 'iframe', 'object', 'embed', 'applet', 'form', 'input',
+                    'button', 'select', 'textarea', 'link', 'meta', 'base', 'svg', 'math', 'template', 'noscript'];
+
+    $previous = libxml_use_internal_errors(true);
+    $doc = new DOMDocument('1.0', 'UTF-8');
+    $doc->loadHTML('<?xml encoding="utf-8"?><div id="sek-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+
+    $root = $doc->getElementById('sek-root');
+    if ($root === null) {
+        return '';
+    }
+
+    $walk = static function (DOMNode $node) use (&$walk, $allowed, $drop): void {
+        for ($i = $node->childNodes->length - 1; $i >= 0; $i--) {
+            $child = $node->childNodes->item($i);
+            if ($child === null) {
+                continue;
+            }
+            if ($child->nodeType === XML_TEXT_NODE || $child->nodeType === XML_CDATA_SECTION_NODE) {
+                continue;
+            }
+            if ($child->nodeType !== XML_ELEMENT_NODE) {
+                $node->removeChild($child);
+                continue;
+            }
+
+            $tag = strtolower($child->nodeName);
+            if (in_array($tag, $drop, true)) {
+                $node->removeChild($child);
+                continue;
+            }
+            if (!array_key_exists($tag, $allowed)) {
+                /* unknown but harmless wrapper: keep the text, drop the tag */
+                while ($child->firstChild !== null) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+                continue;
+            }
+
+            $keep = $allowed[$tag];
+            for ($a = $child->attributes->length - 1; $a >= 0; $a--) {
+                $attr = $child->attributes->item($a);
+                if ($attr === null) {
+                    continue;
+                }
+                $name = strtolower($attr->nodeName);
+                if (!in_array($name, $keep, true)) {
+                    $child->removeAttribute($attr->nodeName);
+                    continue;
+                }
+                if ($name === 'href' || $name === 'src' || $name === 'srcset' || $name === 'cite') {
+                    $value = trim($attr->nodeValue ?? '');
+                    $scheme = strtolower((string) preg_replace('/[^a-z0-9+.:\/-].*/i', '', $value));
+                    $ok = preg_match('#^(https?:|mailto:|tel:|/|\#|\.\.?/)#i', $scheme) === 1
+                        || ($name !== 'href' && preg_match('#^data:image/#i', $value) === 1);
+                    if (!$ok) {
+                        $child->removeAttribute($attr->nodeName);
+                    }
+                }
+            }
+            if ($tag === 'a' && $child->getAttribute('target') === '_blank') {
+                $child->setAttribute('rel', 'noopener noreferrer');
+            }
+
+            $walk($child);
+        }
+    };
+    $walk($root);
+
+    $out = '';
+    foreach ($root->childNodes as $child) {
+        $out .= $doc->saveHTML($child);
+    }
+    return $out;
+}

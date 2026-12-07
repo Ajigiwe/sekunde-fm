@@ -239,7 +239,7 @@ final class Post
             'slug'            => $data['slug'],
             'title'           => $data['title'],
             'dek'             => $data['dek'] ?: null,
-            'body'            => $data['body'],
+            'body'            => can('unfiltered_html') ? $data['body'] : sanitize_story_html($data['body']),
             'category_id'     => $data['category_id'] ?: null,
             'author_id'       => $data['author_id'] ?: null,
             'image'           => $data['image'] ?: null,

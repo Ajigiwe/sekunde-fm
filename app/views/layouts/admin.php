@@ -56,7 +56,7 @@ $isLoggedIn = !empty($user);
 <?php if ($isLoggedIn): ?>
   </main>
 </div>
-<script>
+<script nonce="<?= csp_nonce() ?>">
   var t = document.getElementById('sideToggle');
   if (t) t.addEventListener('click', function () { document.body.classList.toggle('side-open'); });
 </script>

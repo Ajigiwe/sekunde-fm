@@ -30,7 +30,7 @@ $shareUrl = rawurlencode(Post::permalink($post));
       <?php endif; ?>
 
       <div class="article-body">
-        <?= $post['body'] ?>
+        <?= sanitize_story_html((string) $post['body']) ?>
       </div>
 
       <div class="share">

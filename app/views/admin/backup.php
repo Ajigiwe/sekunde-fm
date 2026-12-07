@@ -107,7 +107,7 @@ foreach ($backups as $b) {
   </form>
 </section>
 
-<script>
+<script nonce="<?= csp_nonce() ?>">
 (function () {
   var file = document.getElementById('restoreFile');
   var name = document.getElementById('restoreName');

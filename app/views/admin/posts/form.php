@@ -190,7 +190,7 @@ if ($imageVal !== '') {
   </div>
 </form>
 
-<script>
+<script nonce="<?= csp_nonce() ?>">
   // slug suggestion from the headline
   var title = document.getElementById('title'), slug = document.getElementById('slug');
   if (title && slug) {

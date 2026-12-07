@@ -19,6 +19,7 @@ const SEK_CAPS = [
         'upload_files'        => true,
         'manage_categories'   => true,
         'view_traffic'        => true,
+        'unfiltered_html'     => true,   // WP: administrators may post raw HTML
         'manage_options'      => true,   // WP: settings screen
         'edit_users'          => true,   // WP: team / roles
     ],
@@ -29,6 +30,7 @@ const SEK_CAPS = [
         'upload_files'        => true,
         'manage_categories'   => true,
         'view_traffic'        => true,
+        'unfiltered_html'     => false,  // WP: editors are filtered on single site
         'manage_options'      => false,
         'edit_users'          => false,
     ],

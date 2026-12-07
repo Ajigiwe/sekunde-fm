@@ -20,11 +20,14 @@ function cache_get(string $path): ?string
     $stmt = db()->prepare('SELECT html FROM page_cache WHERE path_hash = :h AND expires_at > UTC_TIMESTAMP()');
     $stmt->execute([':h' => cache_key($path)]);
     $html = $stmt->fetchColumn();
-    return is_string($html) ? $html : null;
+    /* The CSP nonce is new on every request, so the stored copy carries a
+       placeholder instead of a stale value the browser would reject. */
+    return is_string($html) ? str_replace(CSP_NONCE_MARKER, csp_nonce(), $html) : null;
 }
 
 function cache_put(string $path, string $html): void
 {
+    $html = str_replace(csp_nonce(), CSP_NONCE_MARKER, $html);
     if (!config('site.cache_enabled', true)) {
         return;
     }
