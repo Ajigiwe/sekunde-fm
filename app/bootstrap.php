@@ -35,22 +35,31 @@ date_default_timezone_set(config('site.timezone', 'Africa/Accra'));
 error_reporting(config('site.debug') ? E_ALL : E_ALL & ~E_DEPRECATED);
 ini_set('display_errors', config('site.debug') ? '1' : '0');
 
-/* Simple PSR-ish autoloader: App\Models\Post -> app/models/Post.php */
+/* Simple PSR-4-ish autoloader: App\Models\Post -> app/models/Post.php.
+   Directory segments are lowercased, but the FILE name keeps its capitals: the
+   host's filesystem is case-sensitive, so "homeController.php" would not be found. */
 spl_autoload_register(static function (string $class): void {
     $prefix = 'App\\';
     if (!str_starts_with($class, $prefix)) {
         return;
     }
-    $relative = str_replace('\\', '/', substr($class, strlen($prefix)));
-    $relative = preg_replace_callback(
-        '/(^|\/)([A-Z])/',
-        static fn (array $m): string => $m[1] . strtolower($m[2]),
-        $relative
-    );
-    foreach ([SEK_APP . '/models/' . basename($relative) . '.php',
-              SEK_APP . '/' . $relative . '.php'] as $file) {
-        if (is_file($file)) {
-            require $file;
+    $relative = substr($class, strlen($prefix));
+    $parts = explode('\\', $relative);
+    $file = (string) array_pop($parts);
+    $dir = implode('/', array_map('strtolower', $parts));
+
+    /* The host's filesystem is case-sensitive, and the project mixes conventions:
+       class files keep capitals (HomeController.php) while a few root files are
+       lowercase (router.php). Try the spellings rather than guessing one. */
+    $names = array_values(array_unique([$file, lcfirst($file), strtolower($file)]));
+    $candidates = [];
+    foreach ($names as $name) {
+        $candidates[] = SEK_APP . ($dir !== '' ? '/' . $dir : '') . '/' . $name . '.php';
+        $candidates[] = SEK_APP . '/models/' . $name . '.php';
+    }
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            require $path;
             return;
         }
     }

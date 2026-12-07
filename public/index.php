@@ -5,10 +5,17 @@ declare(strict_types=1);
  * Front controller. Every request enters here: public site first, then the admin.
  */
 
-require __DIR__ . '/../app/bootstrap.php';
-require __DIR__ . '/../app/auth.php';
-require __DIR__ . '/../app/roles.php';
-require_once __DIR__ . '/../app/cache.php';
+/* The document root is normally public/, one level below the application root.
+   On hosts where the code sits inside the document root (cPanel staging), app/
+   is a sibling instead, so resolve both layouts. */
+$sekApp = is_file(__DIR__ . '/../app/bootstrap.php')
+    ? __DIR__ . '/../app'
+    : __DIR__ . '/app';
+
+require $sekApp . '/bootstrap.php';
+require $sekApp . '/auth.php';
+require $sekApp . '/roles.php';
+require_once $sekApp . '/cache.php';
 
 use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\CategoryController as AdminCategoryController;

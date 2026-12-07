@@ -94,7 +94,10 @@ foreach ($map as $local => $remote) {
             continue;
         }
         if (str_starts_with($rel, 'public/')) {
-            $files[$rel] = rtrim((string) $cfg['public_dir'], '/') . substr($rel, strlen('public'));
+            $base = (string) $cfg['public_dir'];
+            $files[$rel] = ($base === '.' || $base === '')
+                ? substr($rel, strlen('public/'))
+                : rtrim($base, '/') . substr($rel, strlen('public'));
         } else {
             $files[$rel] = $rel;      /* the tree keeps its shape on the host */
         }
@@ -146,7 +149,8 @@ $ensureDir = static function ($conn, string $path): void {
     }
 };
 $ensureDir($conn, (string) $cfg['root']);
-$ensureDir($conn, rtrim((string) $cfg['root'], '/') . '/' . $cfg['public_dir'] . '/uploads');
+$webRoot = in_array((string) $cfg['public_dir'], ['.', ''], true) ? '' : '/' . trim((string) $cfg['public_dir'], '/');
+$ensureDir($conn, rtrim((string) $cfg['root'], '/') . $webRoot . '/uploads');
 
 $sent = 0;
 $failed = [];

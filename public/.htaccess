@@ -20,6 +20,15 @@ DirectoryIndex index.php
 </FilesMatch>
 Options -Indexes
 
+# --- deny code folders ---
+# When the application root IS the document root (staging on cPanel, where FTP is
+# chrooted to public_html), these folders would otherwise be reachable. Where the
+# code sits above the web root they do not exist, so this is inert.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|storage|tools)/(.*)$ - [F,L]
+</IfModule>
+
 # --- compression (LiteSpeed does this in production) ---
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json image/svg+xml
