@@ -106,8 +106,9 @@ printf("  %d files, %.1f KB to upload to %s%s\n", count($files),
     array_sum(array_map(static fn (string $p): int => (int) @filesize(SEK_ROOT . '/' . $p), array_keys($files))) / 1024,
     $cfg['host'], $cfg['root']);
 
+$listAll = in_array('--list', $argv, true);
 if ($dry) {
-    foreach (array_slice($files, 0, 12, true) as $local => $remote) {
+    foreach ($listAll ? $files : array_slice($files, 0, 12, true) as $local => $remote) {
         printf("    %-52s -> %s\n", $local, $remote);
     }
     if (count($files) > 12) {
