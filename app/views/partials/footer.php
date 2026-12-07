@@ -34,16 +34,34 @@
       </ul>
     </div>
 
+    <?php
+    /* Only real accounts are printed: a "Follow" column of links to nowhere is
+       worse than no column at all. Filled in from Settings -> Social accounts. */
+    $socialLinks = [];
+    foreach ([
+        'social_facebook'  => 'Facebook',
+        'social_x'         => 'X (Twitter)',
+        'social_instagram' => 'Instagram',
+        'social_youtube'   => 'YouTube',
+        'social_tiktok'    => 'TikTok',
+        'social_whatsapp'  => 'WhatsApp',
+    ] as $key => $label) {
+        $href = trim((string) ($settings[$key] ?? ''));
+        if ($href !== '' && preg_match('#^https?://#i', $href)) {
+            $socialLinks[$label] = $href;
+        }
+    }
+    ?>
+    <?php if ($socialLinks !== []): ?>
     <div class="footer__col">
       <h3>Follow</h3>
       <ul class="footer__social">
-        <li><a href="#">Facebook</a></li>
-        <li><a href="#">X (Twitter)</a></li>
-        <li><a href="#">Instagram</a></li>
-        <li><a href="#">YouTube</a></li>
-        <li><a href="#">WhatsApp</a></li>
+        <?php foreach ($socialLinks as $label => $href): ?>
+          <li><a href="<?= e($href) ?>" rel="noopener me" target="_blank"><?= e($label) ?></a></li>
+        <?php endforeach; ?>
       </ul>
     </div>
+    <?php endif; ?>
   </div>
 
   <div class="footer__bottom">

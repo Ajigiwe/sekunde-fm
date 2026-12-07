@@ -16,6 +16,24 @@
   </section>
 
   <section class="panel">
+    <div class="panel__head"><h2>Social accounts</h2><span class="tiny">shown in the footer; leave blank to hide</span></div>
+    <?php
+    $socials = [
+        'social_facebook'  => ['Facebook', 'https://facebook.com/yourpage'],
+        'social_x'         => ['X (Twitter)', 'https://x.com/yourhandle'],
+        'social_instagram' => ['Instagram', 'https://instagram.com/yourhandle'],
+        'social_youtube'   => ['YouTube', 'https://www.youtube.com/@yourchannel'],
+        'social_tiktok'    => ['TikTok', 'https://www.tiktok.com/@yourhandle'],
+        'social_whatsapp'  => ['WhatsApp channel', 'https://whatsapp.com/channel/...'],
+    ];
+    foreach ($socials as $key => [$label, $example]): ?>
+      <label class="field"><span><?= e($label) ?></span>
+        <input type="url" name="<?= e($key) ?>" value="<?= e($settings[$key] ?? '') ?>" placeholder="<?= e($example) ?>">
+      </label>
+    <?php endforeach; ?>
+  </section>
+
+  <section class="panel">
     <div class="panel__head"><h2>Brand colours</h2><span class="tiny">used by the public site</span></div>
     <div class="field-row">
       <label class="field"><span>Accent</span><input type="color" name="primary_color" value="<?= e($settings['primary_color'] ?? '#2707EB') ?>"></label>

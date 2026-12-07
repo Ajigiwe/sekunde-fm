@@ -23,7 +23,8 @@ final class SettingController
         require_cap('manage_options');
         csrf_verify();
 
-        $allowed = ['site_name', 'tagline', 'stream_url', 'primary_color', 'alert_color', 'navy', 'accent_gold'];
+        $allowed = ['site_name', 'tagline', 'stream_url', 'primary_color', 'alert_color', 'navy', 'accent_gold',
+                    'social_facebook', 'social_x', 'social_instagram', 'social_youtube', 'social_tiktok', 'social_whatsapp'];
         $stmt = db()->prepare('INSERT INTO settings (`key`, `value`) VALUES (:k, :v)
                                ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)');
         foreach ($allowed as $key) {
