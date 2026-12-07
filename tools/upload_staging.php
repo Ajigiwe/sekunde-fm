@@ -115,7 +115,7 @@ foreach ($map as $local => $remote) {
 
 /* the staging config takes the place of config.php on the host */
 if (is_file($localConfig) && ($only === null || $only === 'app')) {
-    $files[basename($localConfig)] = 'app/config.php';
+    $files['app/' . basename($localConfig)] = 'app/config.php';
 }
 
 printf("  %d files, %.1f KB to upload to %s%s\n", count($files),
