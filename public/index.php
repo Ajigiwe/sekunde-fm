@@ -86,6 +86,7 @@ $router->get('/admin/deploy', [DeployController::class, 'index']);
 $router->post('/admin/deploy/run', [DeployController::class, 'run']);
 $router->post('/admin/deploy/rollback', [DeployController::class, 'rollback']);
 $router->post('/admin/deploy/settings', [DeployController::class, 'settings']);
+$router->post('/admin/deploy/migrate', [DeployController::class, 'migrate']);
 
 $router->get('/admin/backups', [BackupController::class, 'index']);
 $router->post('/admin/backups/create', [BackupController::class, 'create']);

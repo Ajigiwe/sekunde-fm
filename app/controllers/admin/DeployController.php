@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Models\Deploy;
+use App\Models\Migration;
 
 /**
  * Pull code changes from GitHub without shell access or cPanel.
@@ -38,6 +39,9 @@ final class DeployController
             'snapshots' => Deploy::snapshots(),
             'behind'    => $head !== null && ($state['sha'] ?? '') !== ($head['sha'] ?? ''),
             'tokenSet'  => $cfg['token'] !== '',
+            'applied'   => Migration::applied(),
+            'pending'   => Migration::pending(),
+            'failed'    => Migration::failed(),
         ]);
     }
 
@@ -65,6 +69,10 @@ final class DeployController
             $result['files']['deleted'],
             (string) $result['snapshot']
         ));
+        $pending = Migration::pending();
+        if ($pending !== []) {
+            flash(count($pending) . ' migration(s) are waiting — review them below and press "Run pending".', 'error');
+        }
         redirect('admin/deploy');
     }
 
@@ -82,6 +90,26 @@ final class DeployController
         flash($result['ok']
             ? 'Rolled back: ' . $result['files'] . ' file(s) restored from ' . $result['snapshot'] . '.'
             : 'Rollback failed: ' . ($result['error'] ?? 'unknown error'), $result['ok'] ? 'ok' : 'error');
+        redirect('admin/deploy');
+    }
+
+    /** Apply any migration files shipped since the last deploy. */
+    public function migrate(): void
+    {
+        require_cap('manage_options');
+        csrf_verify();
+
+        $result = Migration::runPending();
+        if (!$result['ok']) {
+            flash('Migration failed: ' . ($result['error'] ?? 'unknown error'), 'error');
+            redirect('admin/deploy');
+        }
+        if ($result['ran'] === []) {
+            flash('Nothing to migrate — the schema is up to date.');
+        } else {
+            flash('Applied ' . count($result['ran']) . ' migration(s): ' . implode(', ', $result['ran']) . '.');
+        }
+        cache_flush();
         redirect('admin/deploy');
     }
 

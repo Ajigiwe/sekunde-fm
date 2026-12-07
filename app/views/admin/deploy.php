@@ -92,6 +92,52 @@ $short = static fn (string $sha): string => $sha !== '' ? substr($sha, 0, 8) : '
 
 <div class="split">
   <section class="panel">
+    <div class="panel__head"><h2>Database schema</h2>
+      <span class="tiny muted"><?= count($applied) ?> of <?= count($applied) + count($pending) ?> applied</span>
+    </div>
+
+    <?php if (!$pending): ?>
+      <p class="tiny muted">Up to date — every file in <code>app/migrations/</code> has been applied.</p>
+    <?php else: ?>
+      <div class="restore-warn">
+        A deploy ships code, not schema. These files have not run yet, so a new column or table
+        may be missing. They run in filename order and a statement that is already applied is skipped.
+      </div>
+      <ul class="plainlist">
+        <?php foreach ($pending as $file): ?>
+          <li>
+            <span class="mono tiny"><?= e($file) ?></span>
+            <?php if (isset($failed[$file])): ?>
+              <em class="tiny warn-mark">failed: <?= e($failed[$file]) ?></em>
+            <?php else: ?>
+              <em class="tiny">pending</em>
+            <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <form action="<?= url('admin/deploy/migrate') ?>" method="post" onsubmit="return confirm('Run these migrations against the live database?');">
+        <?= csrf_field() ?>
+        <button class="btn" type="submit">Run pending (<?= count($pending) ?>)</button>
+      </form>
+    <?php endif; ?>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head"><h2>Applied</h2></div>
+    <?php if (!$applied): ?>
+      <p class="tiny muted">None recorded yet.</p>
+    <?php else: ?>
+      <ul class="plainlist">
+        <?php foreach ($applied as $name => $when): ?>
+          <li><span class="mono tiny"><?= e($name) ?></span><em class="tiny"><?= e(date('j M Y H:i', strtotime((string) $when))) ?></em></li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </section>
+</div>
+
+<div class="split">
+  <section class="panel">
     <div class="panel__head"><h2>History</h2></div>
     <?php if (!$history): ?>
       <p class="tiny muted">No deploys yet.</p>
