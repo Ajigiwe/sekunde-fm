@@ -51,7 +51,8 @@ final class DeployController
             redirect('admin/deploy');
         }
 
-        $result = Deploy::run((int) auth_user()['id'], ($_POST['force'] ?? '') === '1');
+        $expect = trim((string) ($_POST['expect_sha'] ?? ''));
+        $result = Deploy::run((int) auth_user()['id'], ($_POST['force'] ?? '') === '1', $expect !== '' ? $expect : null);
         if (!$result['ok']) {
             flash('Deploy failed: ' . ($result['error'] ?? 'unknown error'), 'error');
             redirect('admin/deploy');

@@ -54,6 +54,7 @@ $short = static fn (string $sha): string => $sha !== '' ? substr($sha, 0, 8) : '
 
     <form action="<?= url('admin/deploy/run') ?>" method="post">
       <?= csrf_field() ?>
+      <input type="hidden" name="expect_sha" value="<?= e((string) ($head['sha'] ?? '')) ?>">
       <label class="check"><input type="checkbox" name="confirm" value="1"> I understand this overwrites the running code.</label>
       <label class="check"><input type="checkbox" name="force" value="1"> Deploy even if the live copy is already at that commit</label>
       <button class="btn" type="submit" <?= $config['enabled'] ? '' : 'disabled' ?>>Deploy latest <?= e($config['branch']) ?></button>

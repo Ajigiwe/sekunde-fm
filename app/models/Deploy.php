@@ -73,7 +73,9 @@ final class Deploy
         if ($cfg['repo'] === '' || !preg_match('#^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$#', $cfg['repo'])) {
             return ['ok' => false, 'error' => 'Set the repository as owner/name, for example Ajigiwe/sekunde-fm.'];
         }
-        $url = sprintf('https://api.github.com/repos/%s/commits/%s', $cfg['repo'], rawurlencode($cfg['branch']));
+        /* cache-buster: api.github.com sits behind a CDN that can serve a stale head for ~60s,
+           which would let us deploy a commit that has already been superseded. */
+        $url = sprintf('https://api.github.com/repos/%s/commits/%s?x=%d', $cfg['repo'], rawurlencode($cfg['branch']), time());
         $res = self::http('GET', $url);
         if (!$res['ok']) {
             return ['ok' => false, 'error' => $res['error']];
@@ -147,7 +149,7 @@ final class Deploy
      *
      * @return array{ok:bool,sha?:string,files?:array{written:int,deleted:int},snapshot?:string,error?:string}
      */
-    public static function run(?int $actorId = null, bool $forceSameSha = false): array
+    public static function run(?int $actorId = null, bool $forceSameSha = false, ?string $expectSha = null): array
     {
         $cfg = self::config();
         if (!$cfg['enabled']) {
@@ -164,20 +166,24 @@ final class Deploy
             return ['ok' => false, 'error' => 'Another deploy is already running. Wait for it to finish.'];
         }
         try {
-            return self::runLocked($cfg, $actorId, $forceSameSha);
+            return self::runLocked($cfg, $actorId, $forceSameSha, $expectSha);
         } finally {
             flock($fh, LOCK_UN);
             fclose($fh);
         }
     }
 
-    private static function runLocked(array $cfg, ?int $actorId, bool $forceSameSha): array
+    private static function runLocked(array $cfg, ?int $actorId, bool $forceSameSha, ?string $expectSha): array
     {
         $head = self::remoteHead();
         if (!$head['ok']) {
             return ['ok' => false, 'error' => $head['error'] ?? 'Could not read the remote branch.'];
         }
         $sha = (string) $head['sha'];
+        if ($expectSha !== null && $expectSha !== '' && !hash_equals($expectSha, $sha)) {
+            return ['ok' => false, 'error' => 'The branch moved while you were looking at it (now ' . substr($sha, 0, 8)
+                . '). Press "Check GitHub for updates" and deploy again so you know what is going live.'];
+        }
         $state = self::state();
         if (!$forceSameSha && ($state['sha'] ?? '') === $sha) {
             return ['ok' => false, 'error' => 'The live copy is already at ' . substr($sha, 0, 8) . '. Nothing to deploy.'];
