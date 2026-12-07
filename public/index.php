@@ -13,6 +13,7 @@ require_once __DIR__ . '/../app/cache.php';
 use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Controllers\Admin\DashboardController;
+use App\Controllers\Admin\DeployController;
 use App\Controllers\Admin\MediaController;
 use App\Controllers\Admin\PostController as AdminPostController;
 use App\Controllers\Admin\BackupController;
@@ -80,6 +81,11 @@ $router->post('/admin/team/delete/{id}', [TeamController::class, 'destroy'], ['i
 $router->get('/admin/settings', [SettingController::class, 'index']);
 $router->post('/admin/settings', [SettingController::class, 'save']);
 $router->post('/admin/settings/password', [SettingController::class, 'password']);
+
+$router->get('/admin/deploy', [DeployController::class, 'index']);
+$router->post('/admin/deploy/run', [DeployController::class, 'run']);
+$router->post('/admin/deploy/rollback', [DeployController::class, 'rollback']);
+$router->post('/admin/deploy/settings', [DeployController::class, 'settings']);
 
 $router->get('/admin/backups', [BackupController::class, 'index']);
 $router->post('/admin/backups/create', [BackupController::class, 'create']);

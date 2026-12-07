@@ -222,3 +222,11 @@ strong.strong, .strong { font-weight:600; }
   background:#f6f5ff; border:1px solid #dcd8ff; border-radius:8px; padding:12px 16px; font-size:13px; margin-bottom:18px; }
 .backup-strip--warn { background:#fffaf0; border-color:#f2dfb0; }
 .side__logo { display: block; height: 30px; width: auto; max-width: 160px; margin-bottom: 2px; }
+
+/* ---------- deploy ---------- */
+.deploy-actions { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 0; }
+.deploy-head { background:#f6f5ff; border:1px solid #dcd8ff; border-radius:7px; padding:12px 14px; margin-top:14px; font-size:13px; display:grid; gap:6px; }
+.deploy-head p { margin:0; color:var(--meta); }
+.chip { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; padding:3px 8px; border-radius:999px; background:#e9f6ec; color:#0a6b2c; justify-self:start; }
+.chip--warn { background:#fff4dd; color:#8a5a00; }
+.rule { border:0; border-top:1px solid var(--rule); margin:18px 0; }

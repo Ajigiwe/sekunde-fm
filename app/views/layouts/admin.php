@@ -31,6 +31,7 @@ $isLoggedIn = !empty($user);
     <?php if (can('edit_users')): ?><a href="<?= url('admin/team') ?>">Team</a><?php endif; ?>
     <?php if (can('manage_options')): ?><a href="<?= url('admin/settings') ?>">Settings</a><?php endif; ?>
     <?php if (can('manage_options')): ?><a href="<?= url('admin/backups') ?>">Backups</a><?php endif; ?>
+    <?php if (can('manage_options')): ?><a href="<?= url('admin/deploy') ?>">Deploy</a><?php endif; ?>
   </nav>
   <div class="side__foot">
     <a href="<?= url('/') ?>" target="_blank" rel="noopener">View site &nearr;</a>
