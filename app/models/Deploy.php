@@ -180,9 +180,15 @@ final class Deploy
             return ['ok' => false, 'error' => $head['error'] ?? 'Could not read the remote branch.'];
         }
         $sha = (string) $head['sha'];
-        if ($expectSha !== null && $expectSha !== '' && !hash_equals($expectSha, $sha)) {
-            return ['ok' => false, 'error' => 'The branch moved while you were looking at it (now ' . substr($sha, 0, 8)
+        /* Accept an abbreviated SHA (people paste the first 7-8 characters): only a
+           full mismatch means the branch really moved. */
+        if ($expectSha !== null && $expectSha !== '') {
+            $expected = strtolower($expectSha);
+            $actual = strtolower($sha);
+            if (!str_starts_with($actual, $expected) && !str_starts_with($expected, $actual)) {
+                return ['ok' => false, 'error' => 'The branch moved while you were looking at it (now ' . substr($sha, 0, 8)
                 . '). Press "Check GitHub for updates" and deploy again so you know what is going live.'];
+            }
         }
         $state = self::state();
         if (!$forceSameSha && ($state['sha'] ?? '') === $sha) {
