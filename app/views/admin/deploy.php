@@ -136,6 +136,24 @@ $short = static fn (string $sha): string => $sha !== '' ? substr($sha, 0, 8) : '
   </section>
 </div>
 
+<section class="panel">
+  <div class="panel__head"><h2>Host readiness</h2>
+    <span class="tiny muted"><?= count(array_filter($env, static fn ($c) => $c['ok'])) ?> of <?= count($env) ?> checks pass</span>
+  </div>
+  <table class="table table--tight">
+    <tbody>
+    <?php foreach ($env as $check): ?>
+      <tr>
+        <td class="tiny" style="width:38%"><?= e($check['label']) ?></td>
+        <td class="tiny" style="width:10%"><?= $check['ok'] ? '<span class="ok-mark">ok</span>' : '<span class="warn-mark">fail</span>' ?></td>
+        <td class="tiny mono"><?= e($check['detail']) ?></td>
+        <td class="tiny muted"><?php if (!$check['ok'] && $check['fix']): ?><?= e($check['fix']) ?><?php endif; ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+</section>
+
 <div class="split">
   <section class="panel">
     <div class="panel__head"><h2>History</h2></div>

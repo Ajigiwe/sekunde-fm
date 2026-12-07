@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Models\Deploy;
+use App\Models\Environment;
 use App\Models\Migration;
 
 /**
@@ -42,6 +43,7 @@ final class DeployController
             'applied'   => Migration::applied(),
             'pending'   => Migration::pending(),
             'failed'    => Migration::failed(),
+            'env'       => Environment::checks(),
         ]);
     }
 
