@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sekunde FM — brand sheet</title>
+<style>
+  :root { --violet:#2707EB; --navy:#001428; --red:#C1121F; --gold:#FFC83C; --ink:#1f1f1f; --rule:#dcdcdc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 Inter, "Noto Sans", system-ui, sans-serif; color:var(--ink); background:#f6f7f9; }
+  header { background:var(--navy); color:#fff; padding:22px 28px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:#9fb0c4; font-size:13px; }
+  main { max-width:1000px; margin:0 auto; padding:28px; }
+  section { background:#fff; border:1px solid var(--rule); border-radius:6px; padding:20px 22px; margin-bottom:18px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--violet); margin:0 0 16px; }
+  .row { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; }
+  .tile { border:1px solid var(--rule); border-radius:4px; padding:14px; display:grid; place-items:center; gap:8px; }
+  .tile span { font-size:11px; color:#6a7087; }
+  .light { background:#fff; }
+  .paper { background:#fafafa; }
+  .dark { background:var(--navy); border-color:#14304f; }
+  .dark span { color:#8fa3ba; }
+  img { display:block; image-rendering: auto; }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .sw { border:1px solid var(--rule); border-radius:4px; overflow:hidden; }
+  .sw div:first-child { height:64px; }
+  .sw div:last-child { padding:8px 10px; font-size:12px; }
+  code { background:#f2f2f2; padding:1px 5px; border-radius:3px; font-size:12.5px; }
+  .note { font-size:13px; color:#53585c; }
+  .type { display:flex; flex-wrap:wrap; gap:20px; align-items:baseline; }
+  .wordmark { font-weight:800; letter-spacing:-.6px; }
+  .wordmark em { color:var(--red); font-style:normal; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sekunde FM — logo &amp; palette</h1>
+  <p>The only logo assets that exist are 225 × 225 px. Everything below is the real file, unscaled and scaled.</p>
+</header>
+<main>
+
+  <section>
+    <h2>Light logo — native and scaled</h2>
+    <div class="row">
+      <div class="tile light"><img src="brand/logo-225.png" width="225" height="225" alt="Sekunde FM logo, native 225px"><span>225 px (native)</span></div>
+      <div class="tile light"><img src="brand/logo-225.png" width="96" height="96" alt="logo at 96px"><span>96 px</span></div>
+      <div class="tile light"><img src="brand/logo-225.png" width="48" height="48" alt="logo at 48px"><span>48 px</span></div>
+      <div class="tile light"><img src="brand/logo-225.png" width="32" height="32" alt="logo at 32px"><span>32 px</span></div>
+      <div class="tile light"><img src="brand/logo-225.png" width="16" height="16" alt="logo at 16px"><span>16 px — favicon test</span></div>
+    </div>
+    <p class="note">A 1140 px masthead would need this at roughly 5× — which is why the site currently uses a typographic wordmark instead.</p>
+  </section>
+
+  <section>
+    <h2>On dark backgrounds (where the white padding shows)</h2>
+    <div class="row">
+      <div class="tile dark"><img src="brand/logo-225.png" width="120" height="120" alt="light logo on navy"></div>
+      <div class="tile dark"><img src="brand/logo-225-dark.jpg" width="120" height="120" alt="dark logo variant on navy"></div>
+    </div>
+    <p class="note">Left: light file on navy — the painted white background becomes a visible square. Right: the dark variant. Neither has an alpha channel, so neither can sit on a coloured surface cleanly.</p>
+  </section>
+
+  <section>
+    <h2>Palette in use on the site</h2>
+    <div class="swatches">
+      <div class="sw"><div style="background:#2707EB"></div><div><strong>#2707EB</strong><br>violet-blue · links, buttons</div></div>
+      <div class="sw"><div style="background:#C1121F"></div><div><strong>#C1121F</strong><br>alert red · ticker, urgency</div></div>
+      <div class="sw"><div style="background:#001428"></div><div><strong>#001428</strong><br>navy · bars, footer</div></div>
+      <div class="sw"><div style="background:#FFC83C"></div><div><strong>#FFC83C</strong><br>gold · accents only</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Wordmark currently rendered in the masthead</h2>
+    <div class="type">
+      <span class="wordmark" style="font-size:44px;color:#001428">SEKUNDE<em>FM</em></span>
+      <span class="wordmark" style="font-size:24px;color:#2707EB">SEKUNDE<em>FM</em></span>
+      <span class="wordmark" style="font-size:16px;color:#001428">SEKUNDE<em>FM</em></span>
+    </div>
+    <p class="note">Inter 800, navy + red. Crisp at every size, zero image weight — the fallback if no vector logo exists.</p>
+  </section>
+
+  <section>
+    <h2>What is needed for a real logo in the header</h2>
+    <p class="note">
+      An <strong>SVG</strong>, or a <strong>PNG at ≥ 1000 px wide with a transparent background</strong>.
+      With either, the masthead swaps from the text wordmark to the real lockup, and the favicon becomes the actual mark rather than
+      <code>docs/brand/logo-225.png</code> scaled down to 16 px.
+    </p>
+  </section>
+
+</main>
+</body>
+</html>

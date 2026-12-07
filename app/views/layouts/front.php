@@ -1,0 +1,62 @@
+<?php
+/** @var array $settings */
+/** @var array $seo */
+?><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($seo['title'] ?? ($settings['site_name'] ?? 'Sekunde FM')) ?></title>
+<meta name="description" content="<?= e($seo['description'] ?? '') ?>">
+<meta name="robots" content="<?= e($seo['robots'] ?? 'index,follow,max-image-preview:large') ?>">
+<link rel="canonical" href="<?= e($seo['canonical'] ?? url('/')) ?>">
+<meta property="og:site_name" content="<?= e($settings['site_name'] ?? 'Sekunde FM') ?>">
+<meta property="og:title" content="<?= e($seo['title'] ?? '') ?>">
+<meta property="og:description" content="<?= e($seo['description'] ?? '') ?>">
+<meta property="og:type" content="<?= e($seo['type'] ?? 'website') ?>">
+<meta property="og:url" content="<?= e($seo['canonical'] ?? url('/')) ?>">
+<?php $ogImage = $seo['image'] ?? url('assets/img/og-default.jpg'); ?>
+<meta property="og:image" content="<?= e($ogImage) ?>">
+<?php if (empty($seo['image'])): ?>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<?php endif; ?>
+<meta name="twitter:card" content="summary_large_image">
+<?php if (!empty($seo['published'])): ?>
+<meta property="article:published_time" content="<?= e((new DateTimeImmutable($seo['published'], new DateTimeZone('UTC')))->format(DATE_ATOM)) ?>">
+<?php endif; ?>
+<link rel="icon" href="<?= asset('img/favicon.svg') ?>" type="image/svg+xml">
+<link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">
+<link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+<script>
+  document.documentElement.className += ' js';
+  /* safety net: if app.js never runs, reveal animations must not hide content */
+  setTimeout(function () {
+    if (!document.documentElement.hasAttribute('data-app')) {
+      document.documentElement.classList.remove('js');
+    }
+  }, 1800);
+</script>
+<?php if (!empty($seo['schema'])): ?>
+<script type="application/ld+json"><?= $seo['schema'] ?></script>
+<?php endif; ?>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<?php view_partial('header', [
+    'navCats'     => $navCats ?? [],
+    'settings'    => $settings ?? [],
+    'seo'         => $seo ?? [],
+    'ticker'      => $ticker ?? [],
+    'tickerLabel' => $tickerLabel ?? 'Latest',
+]); ?>
+
+<main id="main">
+<?= $content ?>
+</main>
+
+<?php view_partial('footer', ['navCats' => $navCats ?? [], 'settings' => $settings ?? []]); ?>
+<button class="totop" id="totop" type="button" aria-label="Back to top">&uarr;</button>
+<script src="<?= asset('js/app.js') ?>" defer></script>
+</body>
+</html>

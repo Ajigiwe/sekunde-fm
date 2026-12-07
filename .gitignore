@@ -1,0 +1,23 @@
+# Local environment — NEVER commit. The host has its own copy with live credentials,
+# and a deploy that overwrote it would point the site at the wrong database.
+/app/config.php
+/app/config.local.php
+
+# Uploaded media and backups are data, not code. They are not deployable artefacts.
+/public/uploads/*
+!/public/uploads/.gitkeep
+/storage/*
+!/storage/.gitkeep
+!/storage/.htaccess
+
+# Working screenshots and scratch instrumentation, not part of the app
+/docs/screens/
+/docs/deflate_test.html
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.bak
+*.bak-*

@@ -1,0 +1,6 @@
+# keep line endings stable across the Windows dev box and the Linux host
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.zip binary

@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers\Front;
+
+use App\Models\Category;
+use App\Models\Post;
+use App\Models\Setting;
+
+final class HomeController
+{
+    public function index(): void
+    {
+        $latest = Post::latest(14);
+        $lead = array_shift($latest) ?: null;
+        $secondary = array_slice($latest, 0, 2);
+        $rest = array_slice($latest, 2, 9);
+
+        /* Section strips: a lead story plus a list, like the reference layout. */
+        $strips = [];
+        foreach (['business', 'politics', 'news', 'sports'] as $slug) {
+            $cat = Category::findBySlug($slug);
+            if (!$cat || Category::countFor((int) $cat['id']) === 0) {
+                continue;
+            }
+            $posts = Post::byCategory((int) $cat['id'], 4);
+            $strips[] = [
+                'category' => $cat,
+                'lead'     => array_shift($posts),
+                'items'    => $posts,
+            ];
+        }
+
+        $ticker = Post::ticker(3);
+
+        render('front/home', [
+            'lead'        => $lead,
+            'secondary'   => $secondary,
+            'rest'        => $rest,
+            'strips'      => $strips,
+            'mostRead'    => Post::mostRead(5),
+            'ticker'      => $ticker['items'],
+            'tickerLabel' => $ticker['label'],
+            'navCats'     => Category::withContent(),
+            'seo'         => [
+                'title'       => 'Sekunde FM — ' . (Setting::get('tagline') ?? 'News from Ghana'),
+                'description' => 'Breaking news, business, politics and sports from Ghana. Sekunde FM informs, educates and entertains.',
+                'canonical'   => url('/'),
+                'schema'      => json_encode([
+                    '@context' => 'https://schema.org',
+                    '@type'    => 'Organization',
+                    'name'     => 'Sekunde FM',
+                    'url'      => url('/'),
+                    'slogan'   => Setting::get('tagline'),
+                    'logo'     => [
+                        '@type'  => 'ImageObject',
+                        'url'    => url('assets/img/logo-1024.png'),
+                        'width'  => 1024,
+                        'height' => 717,
+                    ],
+                ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP),
+            ],
+        ]);
+    }
+}
