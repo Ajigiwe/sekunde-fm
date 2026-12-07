@@ -2,6 +2,8 @@
 # and a deploy that overwrote it would point the site at the wrong database.
 /app/config.php
 /app/config.local.php
+/app/config.staging.php
+/storage/staging-ftp.json
 
 # Uploaded media and backups are data, not code. They are not deployable artefacts.
 /public/uploads/*
