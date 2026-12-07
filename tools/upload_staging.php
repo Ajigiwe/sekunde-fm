@@ -39,12 +39,12 @@ foreach (['host', 'user', 'pass', 'root'] as $key) {
         exit(1);
     }
 }
-$cfg += ['port' => 21];
+$cfg += ['port' => 21, 'public_dir' => 'public_html'];   /* cPanel names the web root public_html */
 
 /* what goes up, and where it lands */
 $map = [
     'app'                 => 'app',
-    'public'              => 'public',
+    'public'              => (string) $cfg['public_dir'],
     'tools'               => 'tools',
     'README.md'           => 'README.md',
     'storage/.htaccess'   => 'storage/.htaccess',
@@ -93,7 +93,11 @@ foreach ($map as $local => $remote) {
         if ($skip($rel)) {
             continue;
         }
-        $files[$rel] = $rel;      /* the tree keeps its shape on the host */
+        if (str_starts_with($rel, 'public/')) {
+            $files[$rel] = rtrim((string) $cfg['public_dir'], '/') . substr($rel, strlen('public'));
+        } else {
+            $files[$rel] = $rel;      /* the tree keeps its shape on the host */
+        }
     }
 }
 
@@ -142,6 +146,7 @@ $ensureDir = static function ($conn, string $path): void {
     }
 };
 $ensureDir($conn, (string) $cfg['root']);
+$ensureDir($conn, rtrim((string) $cfg['root'], '/') . '/' . $cfg['public_dir'] . '/uploads');
 
 $sent = 0;
 $failed = [];

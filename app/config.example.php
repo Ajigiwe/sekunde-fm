@@ -27,6 +27,7 @@ return [
         'ip_salt'   => 'generate-a-long-random-value-per-deployment',
     ],
     'paths' => [
+        'public'  => dirname(__DIR__) . '/public',   // 'public_html' on cPanel
         'storage' => dirname(__DIR__) . '/storage',
         'uploads' => __DIR__ . '/../public/uploads',
     ],

@@ -29,6 +29,8 @@ return [
         'ip_salt'   => 'CHANGEME-generate-32-random-chars',
     ],
     'paths' => [
+        /* cPanel names the document root public_html, not public */
+        'public'  => dirname(__DIR__) . '/public_html',
         'storage' => dirname(__DIR__) . '/storage',
         'uploads' => __DIR__ . '/../public/uploads',
     ],

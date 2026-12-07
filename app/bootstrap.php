@@ -8,9 +8,12 @@ declare(strict_types=1);
 
 define('SEK_ROOT', dirname(__DIR__));
 define('SEK_APP', __DIR__);
-define('SEK_PUBLIC', SEK_ROOT . '/public');
 
 $GLOBALS['sek_config'] = require SEK_APP . '/config.php';
+
+/* The web root is normally <root>/public, but cPanel names it public_html, so the
+   config may override it. Everything else (uploads, assets, cache) hangs off this. */
+define('SEK_PUBLIC', rtrim((string) ($GLOBALS['sek_config']['paths']['public'] ?? SEK_ROOT . '/public'), '/\\'));
 
 function config(?string $key = null, mixed $default = null): mixed
 {
