@@ -34,6 +34,9 @@ final class Deploy
 
     private const DEPLOYABLE_PREFIXES = ['app/', 'public/', 'tools/', 'docs/'];
 
+    /** Entries that travel from public/ to the document root. */
+    private const PUBLIC_ENTRIES = ['index.php', '.htaccess', 'favicon.ico', 'robots.txt', 'assets', 'uploads'];
+
     private const DEPLOYABLE_FILES = ['README.md', '.gitignore', '.gitattributes'];
 
     private const STATE_FILE = 'storage/deploy-state.json';
@@ -250,7 +253,7 @@ final class Deploy
                 continue;
             }
             $incoming[$rel] = true;
-            $dest = SEK_ROOT . '/' . $rel;
+            $dest = self::destPath($rel);
             if (!is_dir(dirname($dest))) {
                 @mkdir(dirname($dest), 0775, true);
             }
@@ -264,7 +267,7 @@ final class Deploy
             if (isset($incoming[$rel])) {
                 continue;
             }
-            if (@unlink(SEK_ROOT . '/' . $rel)) {
+            if (@unlink(self::destPath($rel))) {
                 $deleted++;
             }
         }
@@ -306,7 +309,7 @@ final class Deploy
             if (!self::deployable($entry) || str_contains($entry, '..')) {
                 continue;
             }
-            $dest = SEK_ROOT . '/' . $entry;
+            $dest = self::destPath($entry);
             if (!is_dir(dirname($dest))) {
                 @mkdir(dirname($dest), 0775, true);
             }
@@ -358,23 +361,42 @@ final class Deploy
     private static function localFiles(): array
     {
         $out = [];
-        foreach (self::DEPLOYABLE_PREFIXES as $prefix) {
-            $dir = SEK_ROOT . '/' . rtrim($prefix, '/');
-            if (!is_dir($dir)) {
-                continue;
+        $walk = static function (string $base, string $prefix, array &$out): void {
+            if (is_file($base)) {
+                $out[] = $prefix;
+                return;
             }
-            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+            if (!is_dir($base)) {
+                return;
+            }
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($base, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {
-                if (!$file->isFile()) {
-                    continue;
-                }
-                $rel = str_replace('\\', '/', substr($file->getPathname(), strlen(SEK_ROOT) + 1));
-                if (self::deployable($rel)) {
-                    $out[] = $rel;
+                if ($file->isFile()) {
+                    $out[] = $prefix . '/' . str_replace('\\', '/', substr($file->getPathname(), strlen($base) + 1));
                 }
             }
+        };
+
+        foreach (['app', 'tools', 'docs'] as $dir) {
+            $walk(rtrim(SEK_ROOT, '/') . '/' . $dir, $dir, $out);
         }
-        return $out;
+        /* public/ lives at the document root, which in the flat layout IS the
+           application root — so enumerate the known public entries rather than
+           the whole root, or app/ would be mirrored as public/app/. */
+        foreach (self::PUBLIC_ENTRIES as $entry) {
+            $walk(rtrim(SEK_PUBLIC, '/') . '/' . $entry, 'public/' . $entry, $out);
+        }
+
+        return array_values(array_filter($out, static fn (string $rel): bool => self::deployable($rel)));
+    }
+
+    /** Repository path -> the file it becomes on this host. */
+    private static function destPath(string $rel): string
+    {
+        if (str_starts_with($rel, 'public/')) {
+            return rtrim(SEK_PUBLIC, '/') . '/' . substr($rel, strlen('public/'));
+        }
+        return rtrim(SEK_ROOT, '/') . '/' . $rel;
     }
 
     private static function archiveRoot(ZipArchive $zip): ?string
@@ -407,7 +429,7 @@ final class Deploy
             if ($rel === 'public/uploads' || str_starts_with($rel, 'public/uploads/')) {
                 continue;
             }
-            $zip->addFile(SEK_ROOT . '/' . $rel, $rel);
+            $zip->addFile(self::destPath($rel), $rel);
         }
         return $zip->close() ? $name : null;
     }
