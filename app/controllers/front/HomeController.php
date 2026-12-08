@@ -55,6 +55,14 @@ final class HomeController
                             'name'   => 'Sekunde FM',
                             'url'    => url('/'),
                             'slogan' => Setting::get('tagline'),
+                            'sameAs' => array_values(array_filter([
+                                (string) Setting::get('social_facebook'),
+                                (string) Setting::get('social_x'),
+                                (string) Setting::get('social_instagram'),
+                                (string) Setting::get('social_youtube'),
+                                (string) Setting::get('social_tiktok'),
+                                (string) Setting::get('social_whatsapp'),
+                            ], static fn (string $u): bool => preg_match('#^https?://#i', $u) === 1)),
                             'logo'   => [
                                 '@type'  => 'ImageObject',
                                 'url'    => url('assets/img/logo-1024.png'),
