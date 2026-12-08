@@ -38,7 +38,10 @@ def polygons():
     return out
 
 
-def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22):
+CREAM = (247, 243, 234, 255)
+
+
+def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22, invert=False):
     """Square icon: navy tile, logo (optionally cropped) centred and scaled."""
     ss = 4  # supersample, then downscale: cheap anti-aliasing
     n = size * ss
@@ -61,8 +64,10 @@ def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22):
 
     for rgb, pts in polygons():
         moved = [(ox + x * scale, oy + y * scale) for x, y in pts]
+        # the mark's own navy would vanish into a navy tile: draw it in cream
+        fill = CREAM if (invert and rgb[:3] == (0, 20, 40)) else rgb
         if len(moved) >= 3:
-            draw.polygon(moved, fill=rgb)
+            draw.polygon(moved, fill=fill)
 
     return img.resize((size, size), Image.LANCZOS)
 
@@ -159,26 +164,20 @@ def candidates():
 
 
 def build():
-    """The icon set the site actually uses.
+    """The icon set the site actually uses: the real logo on the brand navy.
 
-    16-48px get the gold S on navy: the traced wordmark turns to mush at tab
-    size, while the letter stays legible. The larger icons (home screen, PWA)
-    use the real wordmark, where there is room to read it.
+    The wordmark is wide, so it is scaled to fit with a little padding rather than
+    cropped; at tab size it reads as a logo rather than as letters.
     """
-    font = next((f for f in [Path("C:/Windows/Fonts/segoeuib.ttf"),
-                             Path("C:/Windows/Fonts/arialbd.ttf")] if f.is_file()), None)
-    if font is None:
-        raise SystemExit("no bold font found for the monogram")
-
     small = {
-        "favicon-16.png": monogram(16, font),
-        "favicon-32.png": monogram(32, font),
-        "favicon-48.png": monogram(48, font),
+        "favicon-16.png": render(16, pad=0.07, invert=True),
+        "favicon-32.png": render(32, pad=0.07, invert=True),
+        "favicon-48.png": render(48, pad=0.07, invert=True),
     }
     large = {
-        "apple-touch-icon.png": render(180, pad=0.10, radius=0.20),
-        "icon-192.png": render(192, pad=0.10, radius=0.20),
-        "icon-512.png": render(512, pad=0.10, radius=0.20),
+        "apple-touch-icon.png": render(180, pad=0.12, radius=0.20, invert=True),
+        "icon-192.png": render(192, pad=0.12, radius=0.20, invert=True),
+        "icon-512.png": render(512, pad=0.12, radius=0.20, invert=True),
     }
     for name, im in {**small, **large}.items():
         im.save(IMG / name)
@@ -188,25 +187,27 @@ def build():
         IMG / "favicon.ico")
     print(f"  {'favicon.ico':22} 16+32+48  {(IMG / 'favicon.ico').stat().st_size:,} bytes")
 
-    # Vector icon: an SVG cannot rely on the visitor having the same font, so the
-    # monogram travels inside it as a small PNG.
-    from io import BytesIO
-    import base64
-    buf = BytesIO()
-    small["favicon-32.png"].save(buf, format="PNG")
-    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-    (IMG / "favicon.svg").write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        + 'viewBox="0 0 32 32" role="img" aria-label="Sekunde FM">\n'
-        + f'<image width="32" height="32" xlink:href="data:image/png;base64,{b64}"/>\n'
-        + '</svg>\n',
-        encoding="utf-8",
-    )
-    print(f"  {'favicon.svg':22} 32x32    {(IMG / 'favicon.svg').stat().st_size:,} bytes")
+    # Vector icon: the traced paths themselves, not a bitmap, so it stays sharp.
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Sekunde FM">',
+        '<rect width="128" height="128" rx="26" fill="#001428"/>',
+    ]
+    pad = 0.07 * 128
+    scale = (128 - 2 * pad) / max(W, H)
+    ox = (128 - W * scale) / 2
+    oy = (128 - H * scale) / 2
+    for rgb, pts in polygons():
+        d = "M" + " L".join(f"{ox + x * scale:.1f},{oy + y * scale:.1f}" for x, y in pts) + " Z"
+        colour = "F7F3EA" if rgb[:3] == (0, 20, 40) else f"{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
+        parts.append(f'<path fill="#{colour}" d="{d}"/>')
+    parts.append("</svg>")
+    (IMG / "favicon.svg").write_text(chr(10).join(parts) + chr(10), encoding="utf-8")
+    print(f"  {'favicon.svg':22} 128x128  {(IMG / 'favicon.svg').stat().st_size:,} bytes  (vector)")
 
     # Browsers, feed readers and search crawlers ask for /favicon.ico directly.
     (ROOT / "public/favicon.ico").write_bytes((IMG / "favicon.ico").read_bytes())
     print(f"  {'public/favicon.ico':22} root copy  {(ROOT / 'public/favicon.ico').stat().st_size:,} bytes")
+
 
 
 if __name__ == "__main__":
