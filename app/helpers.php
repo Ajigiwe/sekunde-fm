@@ -227,6 +227,54 @@ function abort(int $code, string $message = ''): never
  * Per-request nonce for the inline <script> blocks, so a strict script-src can be
  * used without 'unsafe-inline'. Stable for the life of the request.
  */
+/**
+ * Keep a <title> inside the ~60 characters Google shows before it truncates.
+ * The brand suffix is preserved so every result still says who published it.
+ */
+function seo_title(string $title, int $max = 62): string
+{
+    $title = trim((string) preg_replace('/\s+/', ' ', $title));
+    if (mb_strlen($title) <= $max) {
+        return $title;
+    }
+    $brand = ' — Sekunde FM';
+    $suffix = '';
+    if (str_ends_with($title, $brand)) {
+        $suffix = $brand;
+        $title = mb_substr($title, 0, -mb_strlen($brand));
+    }
+    $room = $max - mb_strlen($suffix) - 1;
+    if ($room < 20) {
+        return mb_substr($title, 0, $max - 1) . '…';
+    }
+    $cut = mb_substr($title, 0, $room);
+    $space = mb_strrpos($cut, ' ');
+    if ($space !== false && $space > $room * 0.55) {
+        $cut = mb_substr($cut, 0, $space);
+    }
+    return rtrim($cut, ' ,.;:—‑') . '…' . $suffix;
+}
+
+/** BreadcrumbList JSON-LD, so results can show Home › Section › Story. */
+function breadcrumb_schema(array $items): string
+{
+    $list = [];
+    $position = 1;
+    foreach ($items as $name => $href) {
+        $list[] = [
+            '@type'    => 'ListItem',
+            'position' => $position++,
+            'name'     => $name,
+            'item'     => $href,
+        ];
+    }
+    return (string) json_encode([
+        '@context'        => 'https://schema.org',
+        '@type'           => 'BreadcrumbList',
+        'itemListElement' => $list,
+    ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+}
+
 const CSP_NONCE_MARKER = '{{CSP_NONCE}}';
 
 function csp_nonce(): string

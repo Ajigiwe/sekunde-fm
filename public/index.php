@@ -58,6 +58,8 @@ $router->get('/page/{slug}', [PageController::class, 'show']);
 $router->get('/sitemap.xml', [SitemapController::class, 'index']);
 $router->get('/news-sitemap.xml', [SitemapController::class, 'news']);
 $router->get('/robots.txt', [SitemapController::class, 'robots']);
+$router->get('/feed/', [SitemapController::class, 'feed']);
+$router->get('/feed', [SitemapController::class, 'feed']);
 
 /* ---------- admin ---------- */
 $router->get('/admin/login', [AuthController::class, 'showLogin']);
@@ -155,7 +157,7 @@ if ($cacheable) {
 
 /* ---------- traffic log (public pages only) ---------- */
 if (!str_starts_with($path, '/admin')
-    && !preg_match('#^/(sitemap\.xml|news-sitemap\.xml|robots\.txt)#', $path)) {
+    && !preg_match('#^/(sitemap\.xml|news-sitemap\.xml|robots\.txt|feed)#', $path)) {
     try {
         Visit::record($path, $GLOBALS['sek_visit_post_id'] ?? null);
     } catch (Throwable $e) {

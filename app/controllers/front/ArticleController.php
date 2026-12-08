@@ -44,7 +44,16 @@ final class ArticleController
                 'type'        => 'article',
                 'published'   => $post['published_at'],
                 'modified'    => $post['updated_at'],
+                'section'     => $post['category_name'] ?? null,
+                'image_alt'   => $post['title'],
                 'schema'      => $this->schema($post),
+                'breadcrumbs' => [
+                    'Home' => url('/'),
+                    ($post['category_name'] ?? 'News') => !empty($post['category_slug'])
+                        ? url('category/' . $post['category_slug'] . '/')
+                        : url('/'),
+                    $post['title'] => Post::permalink($post),
+                ],
             ],
         ]);
     }

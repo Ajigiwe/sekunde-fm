@@ -130,7 +130,7 @@ final class Post
     /** Every published URL, for sitemaps. */
     public static function sitemapRows(int $limit = 0, int $offset = 0, ?string $since = null): array
     {
-        $sql = "SELECT slug, published_at, updated_at FROM posts WHERE status = 'published'";
+        $sql = "SELECT slug, title, image, published_at, updated_at FROM posts WHERE status = 'published'";
         $bind = [];
         if ($since !== null) {
             $sql .= ' AND published_at >= :since';

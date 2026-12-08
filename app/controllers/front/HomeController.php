@@ -48,15 +48,36 @@ final class HomeController
                 'canonical'   => url('/'),
                 'schema'      => json_encode([
                     '@context' => 'https://schema.org',
-                    '@type'    => 'Organization',
-                    'name'     => 'Sekunde FM',
-                    'url'      => url('/'),
-                    'slogan'   => Setting::get('tagline'),
-                    'logo'     => [
-                        '@type'  => 'ImageObject',
-                        'url'    => url('assets/img/logo-1024.png'),
-                        'width'  => 1024,
-                        'height' => 717,
+                    '@graph'   => [
+                        [
+                            '@type'  => 'Organization',
+                            '@id'    => url('/') . '#organization',
+                            'name'   => 'Sekunde FM',
+                            'url'    => url('/'),
+                            'slogan' => Setting::get('tagline'),
+                            'logo'   => [
+                                '@type'  => 'ImageObject',
+                                'url'    => url('assets/img/logo-1024.png'),
+                                'width'  => 1024,
+                                'height' => 717,
+                            ],
+                        ],
+                        [
+                            '@type'           => 'WebSite',
+                            '@id'             => url('/') . '#website',
+                            'name'            => 'Sekunde FM',
+                            'url'             => url('/'),
+                            'inLanguage'      => 'en',
+                            'publisher'       => ['@id' => url('/') . '#organization'],
+                            'potentialAction' => [
+                                '@type'       => 'SearchAction',
+                                'target'      => [
+                                    '@type'       => 'EntryPoint',
+                                    'urlTemplate' => url('search/') . '?q={search_term_string}',
+                                ],
+                                'query-input' => 'required name=search_term_string',
+                            ],
+                        ],
                     ],
                 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP),
             ],
