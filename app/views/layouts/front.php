@@ -34,7 +34,8 @@
 <meta property="article:section" content="<?= e($seo['section']) ?>">
 <?php endif; ?>
 <link rel="alternate" type="application/rss+xml" title="Sekunde FM — latest stories" href="<?= url('feed/') ?>">
-<link rel="icon" href="<?= url('favicon.ico') ?>" sizes="16x16 32x32 48x48">
+<link rel="shortcut icon" href="<?= root_asset('favicon.ico') ?>">
+<link rel="icon" href="<?= root_asset('favicon.ico') ?>" sizes="16x16 32x32 48x48">
 <link rel="icon" href="<?= asset('img/favicon.svg') ?>" type="image/svg+xml">
 <link rel="icon" href="<?= asset('img/favicon-32.png') ?>" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">

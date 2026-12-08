@@ -20,6 +20,18 @@ function asset(string $path): string
 }
 
 /**
+ * Like asset(), but for files at the document root (favicon.ico and friends).
+ * The version string matters more here than anywhere else: browsers cache a
+ * favicon — and a failed favicon request — far longer than other files.
+ */
+function root_asset(string $file): string
+{
+    $path = SEK_PUBLIC . '/' . ltrim($file, '/');
+    $version = is_file($path) ? substr(md5((string) filemtime($path)), 0, 8) : '0';
+    return url(ltrim($file, '/')) . '?v=' . $version;
+}
+
+/**
  * The real logo, if the file has been dropped into assets/img. Returns null when it
  * has not, so templates fall back to plain type instead of showing a broken image.
  */
