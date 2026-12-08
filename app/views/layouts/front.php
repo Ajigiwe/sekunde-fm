@@ -25,8 +25,11 @@
 <?php if (!empty($seo['published'])): ?>
 <meta property="article:published_time" content="<?= e((new DateTimeImmutable($seo['published'], new DateTimeZone('UTC')))->format(DATE_ATOM)) ?>">
 <?php endif; ?>
+<link rel="icon" href="<?= url('favicon.ico') ?>" sizes="16x16 32x32 48x48">
 <link rel="icon" href="<?= asset('img/favicon.svg') ?>" type="image/svg+xml">
+<link rel="icon" href="<?= asset('img/favicon-32.png') ?>" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">
+<link rel="mask-icon" href="<?= asset('img/favicon.svg') ?>" color="#001428">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <script nonce="<?= csp_nonce() ?>">
   document.documentElement.className += ' js';

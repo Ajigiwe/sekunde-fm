@@ -1,0 +1,214 @@
+"""Build favicon candidates from the traced logo, then the final icon set.
+
+The logo is a wide wordmark (621x435), which turns to mush at 16px. Two honest
+options keep the real artwork: the whole mark on a navy tile, or just the leading
+glyph cropped out of it. A typographic monogram is the third.
+
+    python tools/make_favicons.py candidates   # previews for judging
+    python tools/make_favicons.py build        # final icon set
+"""
+
+import json
+import struct
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+POLY = json.loads((ROOT / "storage/logo-polygons.json").read_text(encoding="utf-8"))
+IMG = ROOT / "public/assets/img"
+
+NAVY = (0, 20, 40, 255)
+GOLD = (255, 200, 60, 255)
+RED = (193, 18, 31, 255)
+
+# logo.svg geometry, used to place the crop
+W, H = 621.0, 435.0
+
+
+def polygons():
+    """[(colour, [(x, y), ...]), ...] from the trace (layers -> paths)."""
+    out = []
+    for layer in POLY.get("layers", []):
+        colour = layer.get("colour") or layer.get("fill") or "#001428"
+        rgb = tuple(int(colour.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+        for path in layer.get("paths", []):
+            out.append((rgb, [(float(p[0]), float(p[1])) for p in path]))
+    return out
+
+
+def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22):
+    """Square icon: navy tile, logo (optionally cropped) centred and scaled."""
+    ss = 4  # supersample, then downscale: cheap anti-aliasing
+    n = size * ss
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([0, 0, n - 1, n - 1], radius=int(n * radius), fill=bg)
+
+    x0, y0, x1, y1 = crop or (0.0, 0.0, W, H)
+    # centre on the ink inside the crop, not on the crop box: the trace has
+    # whitespace margins that would otherwise shove the glyph into a corner
+    ink = [(x, y) for _, pts in polygons() for x, y in pts if x0 <= x <= x1 and y0 <= y <= y1]
+    if ink:
+        x0, x1 = min(p[0] for p in ink), max(p[0] for p in ink)
+        y0, y1 = min(p[1] for p in ink), max(p[1] for p in ink)
+    cw, ch = x1 - x0, y1 - y0
+    inner = n * (1 - 2 * pad)
+    scale = min(inner / cw, inner / ch)
+    ox = (n - cw * scale) / 2 - x0 * scale
+    oy = (n - ch * scale) / 2 - y0 * scale
+
+    for rgb, pts in polygons():
+        moved = [(ox + x * scale, oy + y * scale) for x, y in pts]
+        if len(moved) >= 3:
+            draw.polygon(moved, fill=rgb)
+
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def glyph_tile(size, crop, pad=0.12, radius=0.22, bg=NAVY):
+    """Navy tile holding one glyph, cut from a rendered bitmap.
+
+    The trace merges every letter of a colour into a single path, so clipping
+    polygons by hand would drag neighbouring letters in. Rasterising the whole
+    mark once and cropping the pixels is exact.
+    """
+    big_w = 2048
+    big_h = int(round(big_w * H / W))
+    layer = Image.new("RGBA", (big_w, big_h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    k = big_w / W
+    for rgb, pts in polygons():
+        d.polygon([(x * k, y * k) for x, y in pts], fill=rgb)
+
+    x0, y0, x1, y1 = [v * k for v in crop]
+    ink = layer.crop((int(x0), int(y0), int(x1), int(y1))).getbbox()
+    if ink is None:
+        return Image.new("RGBA", (size, size), bg)
+    glyph = layer.crop((int(x0) + ink[0], int(y0) + ink[1], int(x0) + ink[2], int(y0) + ink[3]))
+
+    n = size * 4
+    tile = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(tile).rounded_rectangle([0, 0, n - 1, n - 1], radius=int(n * radius), fill=bg)
+    inner = int(n * (1 - 2 * pad))
+    ratio = min(inner / glyph.width, inner / glyph.height)
+    g = glyph.resize((max(1, int(glyph.width * ratio)), max(1, int(glyph.height * ratio))), Image.LANCZOS)
+    tile.alpha_composite(g, ((n - g.width) // 2, (n - g.height) // 2))
+    return tile.resize((size, size), Image.LANCZOS)
+
+
+def monogram(size, font_path, text="S", pad=0.02):
+    """Typographic fallback: gold letter on the navy tile."""
+    ss = 4
+    n = size * ss
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([0, 0, n - 1, n - 1], radius=int(n * 0.22), fill=NAVY)
+    font = ImageFont.truetype(str(font_path), int(n * 0.74))
+    box = draw.textbbox((0, 0), text, font=font)
+    draw.text(
+        ((n - (box[2] - box[0])) / 2 - box[0], (n - (box[3] - box[1])) / 2 - box[1] - n * 0.03),
+        text, font=font, fill=GOLD,
+    )
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def ico(images, path):
+    """Write a multi-resolution .ico with PNG-compressed entries."""
+    sizes = sorted({im.width for im in images})
+    blobs = []
+    for im in images:
+        from io import BytesIO
+        buf = BytesIO()
+        im.save(buf, format="PNG")
+        blobs.append(buf.getvalue())
+    header = struct.pack("<HHH", 0, 1, len(images))
+    offset = 6 + 16 * len(images)
+    entries, data = b"", b""
+    for im, blob in zip(images, blobs):
+        dim = 0 if im.width >= 256 else im.width
+        entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(blob), offset)
+        offset += len(blob)
+        data += blob
+    path.write_bytes(header + entries + data)
+
+
+def candidates():
+    out = ROOT / "storage/favicon-candidates"
+    out.mkdir(parents=True, exist_ok=True)
+    fonts = [
+        Path("C:/Windows/Fonts/segoeuib.ttf"),
+        Path("C:/Windows/Fonts/arialbd.ttf"),
+    ]
+    font = next((f for f in fonts if f.is_file()), None)
+
+    # the leading glyph of the wordmark sits in the first ~150 units
+    variants = {
+        "a-whole-logo": lambda s: render(s, pad=0.08),
+        "b-leading-glyph": lambda s: glyph_tile(s, (4, 60, 175, 435), pad=0.10),
+        "c-monogram": (lambda s: monogram(s, font)) if font else None,
+    }
+    for name, fn in variants.items():
+        if fn is None:
+            continue
+        for size in (32, 64, 180):
+            fn(size).save(out / f"{name}-{size}.png")
+        print(f"  {name}: 32/64/180 written")
+    print(f"  -> {out}")
+
+
+def build():
+    """The icon set the site actually uses.
+
+    16-48px get the gold S on navy: the traced wordmark turns to mush at tab
+    size, while the letter stays legible. The larger icons (home screen, PWA)
+    use the real wordmark, where there is room to read it.
+    """
+    font = next((f for f in [Path("C:/Windows/Fonts/segoeuib.ttf"),
+                             Path("C:/Windows/Fonts/arialbd.ttf")] if f.is_file()), None)
+    if font is None:
+        raise SystemExit("no bold font found for the monogram")
+
+    small = {
+        "favicon-16.png": monogram(16, font),
+        "favicon-32.png": monogram(32, font),
+        "favicon-48.png": monogram(48, font),
+    }
+    large = {
+        "apple-touch-icon.png": render(180, pad=0.10, radius=0.20),
+        "icon-192.png": render(192, pad=0.10, radius=0.20),
+        "icon-512.png": render(512, pad=0.10, radius=0.20),
+    }
+    for name, im in {**small, **large}.items():
+        im.save(IMG / name)
+        print(f"  {name:22} {im.width}x{im.height}  {(IMG / name).stat().st_size:,} bytes")
+
+    ico([small["favicon-16.png"], small["favicon-32.png"], small["favicon-48.png"]],
+        IMG / "favicon.ico")
+    print(f"  {'favicon.ico':22} 16+32+48  {(IMG / 'favicon.ico').stat().st_size:,} bytes")
+
+    # Vector icon: an SVG cannot rely on the visitor having the same font, so the
+    # monogram travels inside it as a small PNG.
+    from io import BytesIO
+    import base64
+    buf = BytesIO()
+    small["favicon-32.png"].save(buf, format="PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    (IMG / "favicon.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        + 'viewBox="0 0 32 32" role="img" aria-label="Sekunde FM">\n'
+        + f'<image width="32" height="32" xlink:href="data:image/png;base64,{b64}"/>\n'
+        + '</svg>\n',
+        encoding="utf-8",
+    )
+    print(f"  {'favicon.svg':22} 32x32    {(IMG / 'favicon.svg').stat().st_size:,} bytes")
+
+    # Browsers, feed readers and search crawlers ask for /favicon.ico directly.
+    (ROOT / "public/favicon.ico").write_bytes((IMG / "favicon.ico").read_bytes())
+    print(f"  {'public/favicon.ico':22} root copy  {(ROOT / 'public/favicon.ico').stat().st_size:,} bytes")
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1] if len(sys.argv) > 1 else "candidates"
+    candidates() if mode == "candidates" else build()
