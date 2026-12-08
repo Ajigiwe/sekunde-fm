@@ -41,8 +41,13 @@ def polygons():
 CREAM = (247, 243, 234, 255)
 
 
-def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22, invert=False):
-    """Square icon: navy tile, logo (optionally cropped) centred and scaled."""
+def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22, invert=False, mono=False):
+    """Square icon: tile with the logo centred and scaled.
+
+    invert  - the mark's navy becomes cream, for a dark tile.
+    mono    - every shape drawn navy, for a light tile at tab size, where gold on
+              cream is too faint to read.
+    """
     ss = 4  # supersample, then downscale: cheap anti-aliasing
     n = size * ss
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
@@ -65,7 +70,12 @@ def render(size, crop=None, pad=0.06, bg=NAVY, radius=0.22, invert=False):
     for rgb, pts in polygons():
         moved = [(ox + x * scale, oy + y * scale) for x, y in pts]
         # the mark's own navy would vanish into a navy tile: draw it in cream
-        fill = CREAM if (invert and rgb[:3] == (0, 20, 40)) else rgb
+        if mono:
+            fill = (0, 20, 40, 255)
+        elif invert and rgb[:3] == (0, 20, 40):
+            fill = CREAM
+        else:
+            fill = rgb
         if len(moved) >= 3:
             draw.polygon(moved, fill=fill)
 
@@ -192,15 +202,17 @@ def build():
     The wordmark is wide, so it is scaled to fit with a little padding rather than
     cropped; at tab size it reads as a logo rather than as letters.
     """
+    # A cream tile reads in a light tab bar and in a dark one; a navy tile only
+    # reads in one of them. 16px goes monochrome because gold on cream vanishes.
     small = {
-        "favicon-16.png": render(16, pad=0.07, invert=True),
-        "favicon-32.png": render(32, pad=0.07, invert=True),
-        "favicon-48.png": render(48, pad=0.07, invert=True),
+        "favicon-16.png": render(16, pad=0.06, bg=CREAM, mono=True),
+        "favicon-32.png": render(32, pad=0.07, bg=CREAM),
+        "favicon-48.png": render(48, pad=0.07, bg=CREAM),
     }
     large = {
-        "apple-touch-icon.png": render(180, pad=0.12, radius=0.20, invert=True),
-        "icon-192.png": render(192, pad=0.12, radius=0.20, invert=True),
-        "icon-512.png": render(512, pad=0.12, radius=0.20, invert=True),
+        "apple-touch-icon.png": render(180, pad=0.12, radius=0.20, bg=CREAM),
+        "icon-192.png": render(192, pad=0.12, radius=0.20, bg=CREAM),
+        "icon-512.png": render(512, pad=0.12, radius=0.20, bg=CREAM),
     }
     for name, im in {**small, **large}.items():
         im.save(IMG / name)
@@ -215,7 +227,7 @@ def build():
     # Vector icon: the traced paths themselves, not a bitmap, so it stays sharp.
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Sekunde FM">',
-        '<rect width="128" height="128" rx="26" fill="#001428"/>',
+        '<rect width="128" height="128" rx="26" fill="#F7F3EA"/>',
     ]
     pad = 0.07 * 128
     scale = (128 - 2 * pad) / max(W, H)
@@ -223,7 +235,7 @@ def build():
     oy = (128 - H * scale) / 2
     for rgb, pts in polygons():
         d = "M" + " L".join(f"{ox + x * scale:.1f},{oy + y * scale:.1f}" for x, y in pts) + " Z"
-        colour = "F7F3EA" if rgb[:3] == (0, 20, 40) else f"{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
+        colour = f"{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
         parts.append(f'<path fill="#{colour}" d="{d}"/>')
     parts.append("</svg>")
     (IMG / "favicon.svg").write_text(chr(10).join(parts) + chr(10), encoding="utf-8")
