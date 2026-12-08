@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sekunde FM — favicon check</title>
+<style>
+  :root { --navy:#001428; --ink:#0e1726; --muted:#5b6b80; --line:#e2e8f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 -apple-system,"Segoe UI",Inter,sans-serif; color:var(--ink); background:#f7f9fc; }
+  header { background:var(--navy); color:#fff; padding:30px 24px; }
+  header h1 { margin:0 0 6px; font-size:21px; }
+  header p { margin:0; color:#a9bdd4; font-size:13px; }
+  main { max-width:900px; margin:0 auto; padding:26px 24px 60px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:18px; }
+  h2 { margin:0 0 4px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .hint { margin:0 0 16px; font-size:13px; color:var(--muted); }
+  .row { display:flex; align-items:flex-end; gap:26px; flex-wrap:wrap; }
+  .cell { text-align:center; }
+  .lab { font-size:12px; color:var(--muted); margin-top:6px; }
+  .s16 img { width:16px; height:16px; border-radius:3px; }
+  .s32 img { width:32px; height:32px; border-radius:4px; }
+  .s48 img { width:48px; height:48px; border-radius:6px; }
+  .s64 img { width:64px; height:64px; border-radius:8px; }
+  .s128 img { width:128px; height:128px; border-radius:12px; }
+  .strip { display:flex; gap:14px; align-items:center; background:var(--navy); padding:14px 16px; border-radius:10px; margin-top:14px; }
+  .strip.white { background:#fff; border:1px solid var(--line); }
+  .strip img { width:32px; height:32px; border-radius:4px; }
+  .strip span { color:#a9bdd4; font-size:13px; }
+  .strip.white span { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--muted); width:38%; }
+  code { background:#eef2f8; padding:1px 6px; border-radius:4px; font-size:12px; }
+  ol { margin:0; padding-left:20px; } ol li { margin-bottom:8px; }
+  a { color:#1e05b8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sekunde FM — favicon check</h1>
+  <p>Every image below is loaded live from sekundefm.com, so this shows exactly what the server sends.</p>
+</header>
+<main>
+<section>
+  <h2>Tab size — the one that matters</h2>
+  <p class="hint">If these look like the logo, the server is fine and a missing tab icon is your browser's cache.</p>
+  <div class="row">
+    <div class="cell s16"><img src="https://sekundefm.com/assets/img/favicon-16.png" alt="16px"><div class="lab">16 px</div></div>
+    <div class="cell s32"><img src="https://sekundefm.com/assets/img/favicon-32.png" alt="32px"><div class="lab">32 px</div></div>
+    <div class="cell s48"><img src="https://sekundefm.com/assets/img/favicon-48.png" alt="48px"><div class="lab">48 px</div></div>
+    <div class="cell s64"><img src="https://sekundefm.com/assets/img/favicon-48.png" alt="48 enlarged"><div class="lab">48 px enlarged</div></div>
+  </div>
+  <div class="strip"><img src="https://sekundefm.com/assets/img/favicon-32.png" alt=""><span>on the brand navy, as in a dark tab bar</span></div>
+  <div class="strip white"><img src="https://sekundefm.com/assets/img/favicon-32.png" alt=""><span>on white, as in a light tab bar</span></div>
+</section>
+<section>
+  <h2>Large icons</h2>
+  <div class="row">
+    <div class="cell s128"><img src="https://sekundefm.com/assets/img/apple-touch-icon.png" alt="apple touch icon"><div class="lab">apple-touch-icon 180</div></div>
+    <div class="cell s128"><img src="https://sekundefm.com/assets/img/icon-512.png" alt="512"><div class="lab">icon 512</div></div>
+  </div>
+</section>
+<section>
+  <h2>Server facts</h2>
+  <table>
+    <tr><td><code>/favicon.ico</code></td><td>200 · image/x-icon · 6,914 bytes · valid ICO with 16, 32 and 48 px entries</td></tr>
+    <tr><td>Cache-Control</td><td>max-age=3600 — it was 604800 (7 days), which is why the old icon stuck</td></tr>
+    <tr><td>Head links</td><td>all versioned with <code>?v=</code>, so a changed icon is a new URL</td></tr>
+    <tr><td>Vector icon</td><td><code>/assets/img/favicon.svg</code> — real paths, not a bitmap</td></tr>
+  </table>
+</section>
+<section>
+  <h2>If the tab still shows the old icon</h2>
+  <ol>
+    <li>Open <a href="https://sekundefm.com/favicon.ico">sekundefm.com/favicon.ico</a> in a new tab. Logo appears there = file is served, the rest is cache.</li>
+    <li>Reload with <strong>Ctrl+F5</strong> (Windows) or <strong>Cmd+Shift+R</strong> (Mac).</li>
+    <li>Favicons sit in a separate cache: Chrome → Clear browsing data → <em>Cached images and files</em>, then reopen the site.</li>
+    <li>Try a second browser or a private window — it has never seen the old icon.</li>
+    <li>Google's search-result icon is separate again and can lag for days.</li>
+  </ol>
+</section>
+</main>
+</body>
+</html>
