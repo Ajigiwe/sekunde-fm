@@ -34,11 +34,15 @@
 <meta property="article:section" content="<?= e($seo['section']) ?>">
 <?php endif; ?>
 <link rel="alternate" type="application/rss+xml" title="Sekunde FM — latest stories" href="<?= url('feed/') ?>">
-<link rel="shortcut icon" href="<?= root_asset('favicon.ico') ?>">
-<link rel="icon" href="<?= root_asset('favicon.ico') ?>" sizes="16x16 32x32 48x48">
-<link rel="icon" href="<?= asset('img/favicon.svg') ?>" type="image/svg+xml">
-<link rel="icon" href="<?= asset('img/favicon-32.png') ?>" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="<?= asset('img/apple-touch-icon.png') ?>">
+<?php /* PNG first: it is the format no browser argues with. The .ico is versioned by
+         filename because a path that once returned 404 stays poisoned in some
+         icon caches for months. */ ?>
+<link rel="icon" type="image/png" sizes="32x32" href="<?= asset('img/favicon-32.png') ?>">
+<link rel="icon" type="image/png" sizes="16x16" href="<?= asset('img/favicon-16.png') ?>">
+<link rel="icon" type="image/svg+xml" href="<?= asset('img/favicon.svg') ?>">
+<link rel="icon" href="<?= root_asset('favicon-2026.ico') ?>" sizes="16x16 32x32 48x48">
+<link rel="shortcut icon" href="<?= root_asset('favicon-2026.ico') ?>">
+<link rel="apple-touch-icon" sizes="180x180" href="<?= asset('img/apple-touch-icon.png') ?>">
 <link rel="mask-icon" href="<?= asset('img/favicon.svg') ?>" color="#001428">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <script nonce="<?= csp_nonce() ?>">

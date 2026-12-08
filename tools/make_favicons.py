@@ -120,23 +120,46 @@ def monogram(size, font_path, text="S", pad=0.02):
 
 
 def ico(images, path):
-    """Write a multi-resolution .ico with PNG-compressed entries."""
-    sizes = sorted({im.width for im in images})
-    blobs = []
-    for im in images:
-        from io import BytesIO
-        buf = BytesIO()
-        im.save(buf, format="PNG")
-        blobs.append(buf.getvalue())
-    header = struct.pack("<HHH", 0, 1, len(images))
-    offset = 6 + 16 * len(images)
-    entries, data = b"", b""
-    for im, blob in zip(images, blobs):
-        dim = 0 if im.width >= 256 else im.width
-        entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(blob), offset)
+    """Multi-resolution .ico with classic BMP (DIB) entries.
+
+    PNG-compressed ICO entries are legal but a few parsers reject them, which
+    shows up as a generic icon in the tab. DIB entries are accepted everywhere,
+    so this writes them by hand: 40-byte BITMAPINFOHEADER, bottom-up BGRA pixels,
+    then a 1-bit AND mask.
+    """
+    entries, blobs = [], []
+    for im in sorted(images, key=lambda i: i.width):
+        im = im.convert("RGBA")
+        n = im.width
+        pixels = im.load()
+
+        header = struct.pack(
+            "<IiiHHIIiiII", 40, n, n * 2, 1, 32, 0, n * n * 4, 0, 0, 0, 0
+        )
+        xor = bytearray()
+        for y in range(n - 1, -1, -1):            # bottom-up rows
+            for x in range(n):
+                r, g, b, a = pixels[x, y]
+                xor += bytes((b, g, r, a))
+        mask_row = ((n + 31) // 32) * 4            # 1bpp, padded to 4 bytes
+        and_mask = bytes(mask_row * n)
+
+        blob = header + bytes(xor) + and_mask
+        blobs.append(blob)
+        entries.append(struct.pack(
+            "<BBBBHHII",
+            0 if n >= 256 else n,
+            0 if n >= 256 else n,
+            0, 0, 1, 32, len(blob), 0,     # offset patched below
+        ))
+
+    offset = 6 + 16 * len(entries)
+    directory = b""
+    for entry, blob in zip(entries, blobs):
+        directory += entry[:12] + struct.pack("<I", offset) + entry[16:]
         offset += len(blob)
-        data += blob
-    path.write_bytes(header + entries + data)
+
+    path.write_bytes(struct.pack("<HHH", 0, 1, len(entries)) + directory + b"".join(blobs))
 
 
 def candidates():
@@ -186,6 +209,8 @@ def build():
     ico([small["favicon-16.png"], small["favicon-32.png"], small["favicon-48.png"]],
         IMG / "favicon.ico")
     print(f"  {'favicon.ico':22} 16+32+48  {(IMG / 'favicon.ico').stat().st_size:,} bytes")
+    (IMG / "favicon-2026.ico").write_bytes((IMG / "favicon.ico").read_bytes())
+    print(f"  {'favicon-2026.ico':22} copy     {(IMG / 'favicon-2026.ico').stat().st_size:,} bytes")
 
     # Vector icon: the traced paths themselves, not a bitmap, so it stays sharp.
     parts = [
@@ -206,7 +231,8 @@ def build():
 
     # Browsers, feed readers and search crawlers ask for /favicon.ico directly.
     (ROOT / "public/favicon.ico").write_bytes((IMG / "favicon.ico").read_bytes())
-    print(f"  {'public/favicon.ico':22} root copy  {(ROOT / 'public/favicon.ico').stat().st_size:,} bytes")
+    (ROOT / "public/favicon-2026.ico").write_bytes((IMG / "favicon.ico").read_bytes())
+    print(f"  {'public/favicon-2026.ico':22} root copy  {(ROOT / 'public/favicon-2026.ico').stat().st_size:,} bytes")
 
 
 
